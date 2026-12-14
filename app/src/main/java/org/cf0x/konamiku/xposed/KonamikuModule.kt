@@ -82,6 +82,56 @@ class KonamikuModule : XposedModule() {
         if ("entry" !in skip) hookNfcAppForPmmtool(param, resolved?.entryOnCreateMethods.orEmpty())
         if ("service" !in skip) hookNfcFServiceChanges(param)
         if ("miui" !in skip) hookMiuiSwipeCardPopup()
+        if ("bgemu" !in skip) hookBackgroundEmulation(param)
+    }
+
+    /** Background-emulation switch, mirrored from the app via PmmConfigProvider. */
+    private fun isBackgroundEmuEnabled(): Boolean = runCatching {
+        val ctx = nfcContext() ?: return@runCatching false
+        ctx.contentResolver.query(
+            Uri.parse("content://$PROVIDER_AUTHORITY/background_emu"),
+            null, null, null, null
+        )?.use { c -> if (c.moveToFirst()) c.getInt(0) == 1 else false } ?: false
+    }.getOrDefault(false)
+
+    /**
+     * With "background emulation" enabled, keep ForegroundUtils believing our UID is
+     * still in the foreground: the platform normally fires onUidToBackground when the
+     * app leaves the foreground and EnabledNfcFServices then unregisters the HCE-F
+     * service, which is why the card stopped answering in the background. The
+     * IMPORTANCE_GONE transition (process died) is passed through untouched.
+     */
+    private fun hookBackgroundEmulation(param: PackageLoadedParam) {
+        runCatching {
+            val cls = Class.forName("com.android.nfc.ForegroundUtils", false, param.defaultClassLoader)
+            val method = cls.getDeclaredMethod(
+                "onUidImportance",
+                Int::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType
+            )
+            hook(method).intercept { chain ->
+                val uid = chain.args.getOrNull(0) as? Int
+                val importance = chain.args.getOrNull(1) as? Int
+                val konamikuUid = runCatching {
+                    nfcContext()?.packageManager?.getPackageUid(KONAMIKU_PKG, 0)
+                }.getOrNull()
+                if (uid != null && konamikuUid != null && uid == konamikuUid &&
+                    importance != null &&
+                    importance != android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_GONE &&
+                    isBackgroundEmuEnabled()
+                ) {
+                    android.util.Log.i("KonamikU-DBG",
+                        "onUidImportance uid=$uid importance=$importance -> kept foreground (bg emu)")
+                    null
+                } else {
+                    chain.proceed()
+                }
+            }
+            android.util.Log.i("KonamikU-DBG", "ForegroundUtils.onUidImportance hook installed")
+            Log.i("KonamikU", "Background emulation hook installed: ForegroundUtils.onUidImportance")
+        }.onFailure { e ->
+            Log.w("KonamikU", "Background emulation hook unavailable: ${e.message}")
+        }
     }
 
     /** Resolves internal NFC classes/methods dynamically via DexKit. */

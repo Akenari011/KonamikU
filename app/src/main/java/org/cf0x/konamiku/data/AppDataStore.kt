@@ -336,6 +336,9 @@ class AppDataStore(private val context: Context) {
     suspend fun saveUpdateInterval(v: UpdateInterval) = context.dataStore.edit { it[Keys.UPDATE_INTERVAL] = v.name }
     suspend fun saveUpdateMode(v: UpdateMode) = context.dataStore.edit { it[Keys.UPDATE_MODE] = v.name }
 
-    suspend fun saveBackgroundEmulation(v: Boolean) =
+    suspend fun saveBackgroundEmulation(v: Boolean) {
         context.dataStore.edit { it[Keys.BACKGROUND_EMU] = v }
+        // Mirror into the synchronous store the Xposed module queries from com.android.nfc.
+        org.cf0x.konamiku.system.PmmConfigProvider.writeBackgroundEmu(context, v)
+    }
 }

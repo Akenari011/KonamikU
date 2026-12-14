@@ -80,6 +80,13 @@ class KonamikuApp : Application(), XposedServiceHelper.OnServiceListener {
             }
         }
 
+        // Mirror the background-emulation switch for the Xposed module.
+        runCatching {
+            runBlocking {
+                PmmConfigProvider.writeBackgroundEmu(this@KonamikuApp, dataStore.backgroundEmulation.first())
+            }
+        }
+
         // Sync with system per-app language (API 33+). If the user changed it via
         // system Settings → Apps → Language, our DataStore should follow.
         val systemTag = if (Build.VERSION.SDK_INT >= 33) {

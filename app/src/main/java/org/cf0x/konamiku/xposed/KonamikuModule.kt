@@ -74,6 +74,7 @@ class KonamikuModule : XposedModule() {
         Log.i("KonamikU", "NFC process found: pid=${android.os.Process.myPid()}")
 
         val skip = debugSkip()
+        android.util.Log.i("KonamikU-DBG", "onPackageLoaded pid=${android.os.Process.myPid()} skip=${skip.joinToString(",")}")
         if (skip.isNotEmpty()) Log.i("KonamikU", "debugSkip=${skip.joinToString(",")}")
         if ("validation" !in skip) hookNfcValidation(param)
         val resolved = resolveHooksWithDexKit(param)
@@ -287,6 +288,7 @@ class KonamikuModule : XposedModule() {
                 hook(method).intercept { chain ->
                     val service = chain.args.firstOrNull { it is ComponentName } as ComponentName?
                     val enabled = service?.packageName == KONAMIKU_PKG
+                    android.util.Log.i("KonamikU-DBG", "onEnabledForegroundNfcFServiceChanged pkg=${service?.packageName} enabled=$enabled sdk=${Build.VERSION.SDK_INT}")
                     konamikuFServiceEnabled = enabled
                     // setDiscoveryTechnology is unusable on Android 17 (kills NFC) -> use the
                     // RF_DISCOVER filter there too, as on Android 14 and older.
@@ -297,6 +299,7 @@ class KonamikuModule : XposedModule() {
                     chain.proceed()
                 }
             }
+            android.util.Log.i("KonamikU-DBG", "HCE-F service hook installed: ${cls.name}")
             Log.i("KonamikU", "HCE-F service hook installed: ${cls.name}")
         }.onFailure { e ->
             Log.w("KonamikU", "HCE-F service hook unavailable: ${e.message}")
@@ -337,8 +340,11 @@ class KonamikuModule : XposedModule() {
         if (!ensureNativeLoaded(pmmUserEnabled ?: isPmmEnabled())) return
         runCatching {
             nativeSetListenFOnly(on)
-            Log.i("KonamikU", "Listen NFC-F only=$on, discover hook ${PmmState.fromCode(nativeDiscoverHooked())}")
+            val ds = nativeDiscoverHooked()
+            android.util.Log.i("KonamikU-DBG", "setListenFOnly on=$on discoverCode=$ds (${PmmState.fromCode(ds)})")
+            Log.i("KonamikU", "Listen NFC-F only=$on, discover hook ${PmmState.fromCode(ds)}")
         }.onFailure { e ->
+            android.util.Log.i("KonamikU-DBG", "setListenFOnly failed: ${e.message}")
             Log.w("KonamikU", "nativeSetListenFOnly failed: ${e.message}")
         }
     }

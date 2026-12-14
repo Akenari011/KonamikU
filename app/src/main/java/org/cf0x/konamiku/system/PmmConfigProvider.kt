@@ -27,11 +27,14 @@ class PmmConfigProvider : ContentProvider() {
         private const val CODE_LOG_LEVEL = 2
         private const val PATH_NONCE = "nonce"
         private const val CODE_NONCE = 3
+        private const val PATH_BACKGROUND_EMU = "background_emu"
+        private const val CODE_BACKGROUND_EMU = 4
 
         private val URI_MATCHER = UriMatcher(UriMatcher.NO_MATCH).apply {
             addURI(AUTHORITY, PATH_PMM_ENABLED, CODE_PMM_ENABLED)
             addURI(AUTHORITY, PATH_LOG_LEVEL, CODE_LOG_LEVEL)
             addURI(AUTHORITY, PATH_NONCE, CODE_NONCE)
+            addURI(AUTHORITY, PATH_BACKGROUND_EMU, CODE_BACKGROUND_EMU)
         }
 
         /** Shared secret for the hook-state broadcast. Only the NFC process can read it. */
@@ -45,6 +48,7 @@ class PmmConfigProvider : ContentProvider() {
         const val PREFS_NAME = "Konamiku_config"
         const val KEY_PMM_ENABLED = "pmm_enabled"
         const val KEY_LOG_LEVEL = "log_level"
+        const val KEY_BACKGROUND_EMU = "background_emu"
 
         /** Last level seen in this process; the NFC process must use query(). */
         @Volatile
@@ -87,6 +91,18 @@ class PmmConfigProvider : ContentProvider() {
         }
 
         val CONTENT_URI: Uri = Uri.parse("content://$AUTHORITY/$PATH_PMM_ENABLED")
+
+        /** Background-emulation switch for the Xposed module (com.android.nfc). */
+        fun readBackgroundEmu(context: Context): Boolean =
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(KEY_BACKGROUND_EMU, false)
+
+        fun writeBackgroundEmu(context: Context, value: Boolean) {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_BACKGROUND_EMU, value)
+                .apply()
+        }
     }
 
     override fun onCreate(): Boolean = true
@@ -109,6 +125,12 @@ class PmmConfigProvider : ContentProvider() {
                 val code = context?.let { readLogLevel(it) } ?: logLevelCode
                 val cursor = MatrixCursor(arrayOf("level"))
                 cursor.addRow(arrayOf(code))
+                cursor
+            }
+            CODE_BACKGROUND_EMU -> {
+                val enabled = context?.let { readBackgroundEmu(it) } ?: false
+                val cursor = MatrixCursor(arrayOf("enabled"))
+                cursor.addRow(arrayOf(if (enabled) 1 else 0))
                 cursor
             }
             CODE_NONCE -> {

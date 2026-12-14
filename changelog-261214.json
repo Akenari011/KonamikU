@@ -1,0 +1,23 @@
+{
+  "version_name": "261214",
+  "date": "2026-12-15",
+  "previous_changelog": "https://raw.githubusercontent.com/Akenari011/KonamikU/info/changelog-261213.json",
+  "next_changelog": "https://raw.githubusercontent.com/Akenari011/KonamikU/info/changelog-261215.json",
+  "commits": [
+    {
+      "hash": "8d0ab1ceeb296a164df892058f2d702e1ec9acc4",
+      "title": "ci: add release APK build workflow (26.12.1.3)",
+      "body": ""
+    },
+    {
+      "hash": "\n15cfe6267c40fba5c5458e0895507617454fa3a3",
+      "title": "ci: chmod +x gradlew before build",
+      "body": ""
+    },
+    {
+      "hash": "\nf2b130c7219e9710d04b076d40d9f7da78d880c6",
+      "title": "fix(pmm): patch a stack copy of the TLV buffer, never the caller's (may be .rodata)",
+      "body": "nfa_dm_check_set_config's TLV buffer can live in read-only memory (e.g. the\nnfa_dm_set_init_nci_params .rodata case from #6). Writing it in place faults\nSEGV_ACCERR and kills com.android.nfc right after HCE-F registration.\nCopy into a 256-byte stack buffer, patch that, and pass the copy to the\noriginal only when something was rewritten.\n"
+    }
+  ]
+}

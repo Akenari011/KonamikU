@@ -1,0 +1,13 @@
+{
+  "version_name": "261219",
+  "date": "2026-12-15",
+  "previous_changelog": "https://raw.githubusercontent.com/Akenari011/KonamikU/info/changelog-261218.json",
+  "next_changelog": "https://raw.githubusercontent.com/Akenari011/KonamikU/info/changelog-261220.json",
+  "commits": [
+    {
+      "hash": "59321b13ef7d96427d17308f59dd67f7e4e78667",
+      "title": "fix(nfc): debounce scan broadcast — one notification per scan, not per FeliCa Read command",
+      "body": ""
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "version_name": "261217",
+  "date": "2026-12-15",
+  "previous_changelog": "https://raw.githubusercontent.com/Akenari011/KonamikU/info/changelog-261216.json",
+  "next_changelog": "https://raw.githubusercontent.com/Akenari011/KonamikU/info/changelog-261218.json",
+  "commits": [
+    {
+      "hash": "66236ec9f769322fd15d7cacd23fd88e8dae0e18",
+      "title": "diag(261217): unconditional KonamikU-DBG logcat for setListenFOnly / discover hook state / service-change",
+      "body": ""
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "version_name": "261220",
+  "date": "2026-12-15",
+  "previous_changelog": "https://raw.githubusercontent.com/Akenari011/KonamikU/info/changelog-261219.json",
+  "next_changelog": "https://raw.githubusercontent.com/Akenari011/KonamikU/info/changelog-261221.json",
+  "commits": [
+    {
+      "hash": "a86c4ea8f9c77768164ee29ff2ff8c060334a4a6",
+      "title": "diag(261220): 1.9 debounce + native snd_discover KonamikU-DBG logging (read-once investigation)",
+      "body": ""
+    },
+    {
+      "hash": "\n0cce1b2e528550600796271d01ea6618e2ec6545",
+      "title": "feat(bg): keep HCE-F alive in background — hook ForegroundUtils.onUidImportance while background emulation is on; mirror setting via provider; fix version bump (2.0 / 261220)",
+      "body": ""
+    },
+    {
+      "hash": "\n23a30306cdc19679b161ac8a245e1db51e2fe8b5",
+      "title": "fix: add background_emu provider path (previous patch missed PmmConfigProvider)",
+      "body": ""
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "version_name": "261216",
+  "date": "2026-12-15",
+  "previous_changelog": "https://raw.githubusercontent.com/Akenari011/KonamikU/info/changelog-261215.json",
+  "next_changelog": "https://raw.githubusercontent.com/Akenari011/KonamikU/info/changelog-261217.json",
+  "commits": [
+    {
+      "hash": "1ed2c91206950d47592c50d6caf35489da9fe640",
+      "title": "fix(nfc): don't call NfcAdapter.setDiscoveryTechnology on Android 17 (kills com.android.nfc with SIGKILL); use the RF_DISCOVER listen-F filter instead",
+      "body": ""
+    }
+  ]
+}

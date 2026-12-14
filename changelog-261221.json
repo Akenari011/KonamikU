@@ -1,0 +1,13 @@
+{
+  "version_name": "261221",
+  "date": "2026-12-15",
+  "previous_changelog": "https://raw.githubusercontent.com/Akenari011/KonamikU/info/changelog-261220.json",
+  "next_changelog": null,
+  "commits": [
+    {
+      "hash": "c1a8f9adff8f56572f1b9e1f68b815c5e539236b",
+      "title": "fix(reader): pause the RF_DISCOVER listen-F filter while reader mode is active (Suica scan got no response)",
+      "body": ""
+    }
+  ]
+}

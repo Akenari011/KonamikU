@@ -1,0 +1,18 @@
+{
+  "version_name": "261215",
+  "date": "2026-12-15",
+  "previous_changelog": "https://raw.githubusercontent.com/Akenari011/KonamikU/info/changelog-261214.json",
+  "next_changelog": "https://raw.githubusercontent.com/Akenari011/KonamikU/info/changelog-261216.json",
+  "commits": [
+    {
+      "hash": "0abcf3602b4b1c5aa1c79a3ffd8297d173e861b6",
+      "title": "ci: sign with a fixed release keystore from repo secrets (stable signing key across builds)",
+      "body": ""
+    },
+    {
+      "hash": "\n6f11f81a70a3fad392e59d72aeaaeb8046066dd9",
+      "title": "diag(261215): add konamiku_debug_skip switch to bisect hooks (validation/foreground/entry/service/miui/listenF)",
+      "body": ""
+    }
+  ]
+}

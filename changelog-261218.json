@@ -1,0 +1,13 @@
+{
+  "version_name": "261218",
+  "date": "2026-12-15",
+  "previous_changelog": "https://raw.githubusercontent.com/Akenari011/KonamikU/info/changelog-261217.json",
+  "next_changelog": "https://raw.githubusercontent.com/Akenari011/KonamikU/info/changelog-261219.json",
+  "commits": [
+    {
+      "hash": "00580012298dd2edca00b3d0d95309ca7780eb00",
+      "title": "diag(261218): log every hooked_nci_snd_discover_cmd call + filter counts (KonamikU-DBG)",
+      "body": ""
+    }
+  ]
+}

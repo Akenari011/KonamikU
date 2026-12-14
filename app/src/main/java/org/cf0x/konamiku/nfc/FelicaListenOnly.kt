@@ -1,6 +1,7 @@
 package org.cf0x.konamiku.nfc
 
 import android.app.Activity
+import android.content.Intent
 import android.nfc.NfcAdapter
 import android.os.Build
 import android.provider.Settings
@@ -38,13 +39,26 @@ object FelicaListenOnly {
     /** Call before `enableReaderMode` on [activity]. */
     fun suspendForReaderMode(activity: Activity) {
         readerMode = true
+        notifyModule(activity, true)
         apply(activity)
     }
 
     /** Call after `disableReaderMode` on [activity]. */
     fun resumeAfterReaderMode(activity: Activity) {
         readerMode = false
+        notifyModule(activity, false)
         apply(activity)
+    }
+
+    /** Pause/resume the Xposed RF_DISCOVER listen-F filter around reader mode (it would hide the poll). */
+    private fun notifyModule(activity: Activity, active: Boolean) {
+        runCatching {
+            activity.sendBroadcast(
+                Intent("org.cf0x.konamiku.ACTION_READER_MODE_CHANGED")
+                    .setPackage("com.android.nfc")
+                    .putExtra("active", active)
+            )
+        }
     }
 
     private fun apply(activity: Activity) {

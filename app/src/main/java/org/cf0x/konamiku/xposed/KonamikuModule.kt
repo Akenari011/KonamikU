@@ -25,6 +25,7 @@ class KonamikuModule : XposedModule() {
     companion object {
         const val ACTION_LOG_LEVEL_CHANGED = "org.cf0x.konamiku.ACTION_LOG_LEVEL_CHANGED"
         const val ACTION_PMM_CONFIG_CHANGED = "org.cf0x.konamiku.ACTION_PMM_CONFIG_CHANGED"
+        const val ACTION_READER_MODE_CHANGED = "org.cf0x.konamiku.ACTION_READER_MODE_CHANGED"
         private const val TARGET_NFC_PKG = "com.android.nfc"
         private const val KONAMIKU_PKG = "org.cf0x.konamiku"
         private const val PROVIDER_AUTHORITY = "org.cf0x.konamiku.pmmconfig"
@@ -52,6 +53,10 @@ class KonamikuModule : XposedModule() {
     /** True while KonamikU's HCE-F service is the enabled one, as NfcService sees it. */
     @Volatile
     private var konamikuFServiceEnabled = false
+
+    /** True while the app has Android reader-mode (NFC 识别) active: stop filtering RF_DISCOVER. */
+    @Volatile
+    private var readerModeActive = false
 
     override fun onModuleLoaded(param: ModuleLoadedParam) {
         Log.i("KonamikU", "Loaded in ${param.processName}")
@@ -206,12 +211,18 @@ class KonamikuModule : XposedModule() {
                 when (intent.action) {
                     ACTION_LOG_LEVEL_CHANGED -> refreshLogLevel(intent.getIntExtra("level", 0))
                     ACTION_PMM_CONFIG_CHANGED -> ensurePmm()
+                    ACTION_READER_MODE_CHANGED -> {
+                        readerModeActive = intent.getBooleanExtra("active", false)
+                        setListenFOnly(konamikuFServiceEnabled && !readerModeActive)
+                        android.util.Log.i("KonamikU-DBG", "readerModeActive=$readerModeActive")
+                    }
                 }
             }
         }
         runCatching {
             val filter = IntentFilter(ACTION_LOG_LEVEL_CHANGED).apply {
                 addAction(ACTION_PMM_CONFIG_CHANGED)
+                addAction(ACTION_READER_MODE_CHANGED)
             }
             if (Build.VERSION.SDK_INT >= 33) {
                 context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
@@ -344,7 +355,7 @@ class KonamikuModule : XposedModule() {
                     // RF_DISCOVER filter there too, as on Android 14 and older.
                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM ||
                         Build.VERSION.SDK_INT >= 37) {
-                        setListenFOnly(enabled)
+                        setListenFOnly(enabled && !readerModeActive)
                     }
                     chain.proceed()
                 }

@@ -169,15 +169,17 @@ static const char *state_name(int state) {
 
 #define PMM_LEN 8
 
-static void patch_pmm_in_buffer(uint8_t *buf, int len, int apply_patch) {
+static int patch_pmm_in_buffer(uint8_t *buf, int len, int apply_patch) {
+    int matched = 0;
     if (buf == NULL || len < PMM_LEN) {
-        return;
+        return matched;
     }
 
     for (int i = 0; i + PMM_LEN <= len; ++i) {
         if (buf[i] == 0x51 && i + 1 < len && buf[i + 1] == 0x08 &&
             i + 2 + PMM_LEN <= len) {
             record_pmm_snapshot(buf + i + 2, len, apply_patch);
+            matched = 1;
             if (apply_patch) {
                 LOGI("PMm patch [51 08] at offset %d (len=%d)", i, len);
                 memcpy(buf + i + 2, TARGET_PMM, PMM_LEN);
@@ -191,6 +193,7 @@ static void patch_pmm_in_buffer(uint8_t *buf, int len, int apply_patch) {
             buf[i + 4] == 0xFF && buf[i + 5] == 0xFF &&
             buf[i + 6] == 0xFF && buf[i + 7] == 0xFF) {
             record_pmm_snapshot(buf + i, len, apply_patch);
+            matched = 1;
             if (apply_patch) {
                 LOGI("PMm patch [FF*8] at offset %d (len=%d)", i, len);
                 memcpy(buf + i, TARGET_PMM, PMM_LEN);
@@ -198,17 +201,35 @@ static void patch_pmm_in_buffer(uint8_t *buf, int len, int apply_patch) {
             i += PMM_LEN - 1;
         }
     }
+    return matched;
 }
 
 static int hooked_nfa_dm_check_set_config(uint8_t tlv_len, uint8_t *tlv, int flags) {
     int enabled = atomic_load(&g_pmm_enabled);
-    patch_pmm_in_buffer(tlv, (int) tlv_len, enabled);
+
+    /*
+     * Never write through [tlv]: the caller may pass a read-only buffer.
+     * nfa_dm_set_init_nci_params() on some stacks hands in a TLV in .rodata,
+     * and patching it in place faulted SEGV_ACCERR on every NFC start.
+     * Patch a stack copy instead and only hand that copy to the original
+     * function when something was actually rewritten. tlv_len is a uint8_t,
+     * so a 256-byte buffer always fits.
+     */
+    uint8_t copy[256];
+    uint8_t *arg = tlv;
+    if (tlv != NULL && tlv_len > 0) {
+        memcpy(copy, tlv, (size_t) tlv_len);
+        int matched = patch_pmm_in_buffer(copy, (int) tlv_len, enabled);
+        if (matched) {
+            arg = copy;
+        }
+    }
 
     void *orig = __atomic_load_n(&g_pmm_hook.orig, __ATOMIC_ACQUIRE);
     if (orig == NULL) {
         return 0;
     }
-    return ((nfa_dm_check_set_config_t) orig)(tlv_len, tlv, flags);
+    return ((nfa_dm_check_set_config_t) orig)(tlv_len, arg, flags);
 }
 
 static uint8_t hooked_nci_snd_discover_cmd(uint8_t num, nci_discover_param_t *params) {

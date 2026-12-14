@@ -23,12 +23,12 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             "platforms;android-37.2" "build-tools;37.0.0" "ndk;30.0.16248370" "cmake;3.22.1"
 
-      - name: Write local.properties (version 1.4 -> 26.12.1.4 / 261214)
+      - name: Write local.properties (version 1.5 -> 26.12.1.5 / 261215)
         run: |
           cat > local.properties <<EOF
           sdk.dir=$ANDROID_HOME
           konamiku.ver.major=1
-          konamiku.ver.minor=4
+          konamiku.ver.minor=5
           konamiku.couikit.mode=
           EOF
 
@@ -47,13 +47,13 @@ jobs:
           echo "APK=$APK"
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign --ks release.keystore \
             --ks-pass env:KONAMIKU_KEYSTORE_PASS --key-pass env:KONAMIKU_KEYSTORE_PASS \
-            --out KonamikU-26.12.1.4.apk "$APK"
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs KonamikU-26.12.1.4.apk | head -3
-          ls -lh KonamikU-26.12.1.4.apk
+            --out KonamikU-26.12.1.5.apk "$APK"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs KonamikU-26.12.1.5.apk | head -3
+          ls -lh KonamikU-26.12.1.5.apk
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: KonamikU-26.12.1.4-apk
-          path: KonamikU-26.12.1.4.apk
+          name: KonamikU-26.12.1.5-apk
+          path: KonamikU-26.12.1.5.apk
           if-no-files-found: error

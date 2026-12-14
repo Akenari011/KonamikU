@@ -3,6 +3,7 @@ package org.cf0x.konamiku.nfc
 import android.app.Activity
 import android.nfc.NfcAdapter
 import android.os.Build
+import android.provider.Settings
 import org.cf0x.konamiku.util.KonamikuLog as Log
 
 /**
@@ -49,6 +50,15 @@ object FelicaListenOnly {
     private fun apply(activity: Activity) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
         if (activity.isDestroyed) return
+        // Diagnostic only: `settings put global konamiku_debug_skip listenF` disables this.
+        val debugSkip = runCatching {
+            Settings.Global.getString(activity.contentResolver, "konamiku_debug_skip").orEmpty()
+                .split(',').any { it.trim() == "listenF" }
+        }.getOrDefault(false)
+        if (debugSkip) {
+            Log.i(TAG, "listenF skipped (debug)")
+            return
+        }
         val adapter = NfcAdapter.getDefaultAdapter(activity) ?: return
         val listenFOnly = cardActive && !readerMode
         runCatching {

@@ -11,6 +11,7 @@ import android.nfc.cardemulation.NfcFCardEmulation
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedModuleInterface.ModuleLoadedParam
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
@@ -56,17 +57,30 @@ class KonamikuModule : XposedModule() {
         Log.i("KonamikU", "Loaded in ${param.processName}")
     }
 
+    /**
+     * Diagnostic only: comma separated hook ids from Settings.Global "konamiku_debug_skip"
+     * (e.g. `settings put global konamiku_debug_skip validation,service`).
+     * Unset/empty -> normal behaviour, nothing skipped.
+     */
+    private fun debugSkip(): Set<String> = runCatching {
+        val ctx = nfcContext() ?: return@runCatching emptySet<String>()
+        Settings.Global.getString(ctx.contentResolver, "konamiku_debug_skip").orEmpty()
+            .split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+    }.getOrDefault(emptySet())
+
     override fun onPackageLoaded(param: PackageLoadedParam) {
         if (param.packageName != TARGET_NFC_PKG) return
         refreshLogLevel()
         Log.i("KonamikU", "NFC process found: pid=${android.os.Process.myPid()}")
 
-        hookNfcValidation(param)
+        val skip = debugSkip()
+        if (skip.isNotEmpty()) Log.i("KonamikU", "debugSkip=${skip.joinToString(",")}")
+        if ("validation" !in skip) hookNfcValidation(param)
         val resolved = resolveHooksWithDexKit(param)
-        hookForegroundValidation(resolved?.isInForegroundMethods.orEmpty())
-        hookNfcAppForPmmtool(param, resolved?.entryOnCreateMethods.orEmpty())
-        hookNfcFServiceChanges(param)
-        hookMiuiSwipeCardPopup()
+        if ("foreground" !in skip) hookForegroundValidation(resolved?.isInForegroundMethods.orEmpty())
+        if ("entry" !in skip) hookNfcAppForPmmtool(param, resolved?.entryOnCreateMethods.orEmpty())
+        if ("service" !in skip) hookNfcFServiceChanges(param)
+        if ("miui" !in skip) hookMiuiSwipeCardPopup()
     }
 
     /** Resolves internal NFC classes/methods dynamically via DexKit. */

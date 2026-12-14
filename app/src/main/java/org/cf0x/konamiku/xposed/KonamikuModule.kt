@@ -288,7 +288,10 @@ class KonamikuModule : XposedModule() {
                     val service = chain.args.firstOrNull { it is ComponentName } as ComponentName?
                     val enabled = service?.packageName == KONAMIKU_PKG
                     konamikuFServiceEnabled = enabled
-                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                    // setDiscoveryTechnology is unusable on Android 17 (kills NFC) -> use the
+                    // RF_DISCOVER filter there too, as on Android 14 and older.
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM ||
+                        Build.VERSION.SDK_INT >= 37) {
                         setListenFOnly(enabled)
                     }
                     chain.proceed()

@@ -48,7 +48,12 @@ object FelicaListenOnly {
     }
 
     private fun apply(activity: Activity) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+        // Android 15/16: setDiscoveryTechnology works. On Android 17 (SDK 37) calling it
+        // kills com.android.nfc (SIGKILL, ~20-30 ms after activation) -> skip the API at 37+
+        // and let the Xposed RF_DISCOVER filter (KonamikuModule.setListenFOnly) do the
+        // NFC-F-only narrowing instead.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM ||
+            Build.VERSION.SDK_INT >= 37) return
         if (activity.isDestroyed) return
         // Diagnostic only: `settings put global konamiku_debug_skip listenF` disables this.
         val debugSkip = runCatching {

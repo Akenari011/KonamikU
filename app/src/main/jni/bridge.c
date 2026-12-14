@@ -237,7 +237,10 @@ static uint8_t hooked_nci_snd_discover_cmd(uint8_t num, nci_discover_param_t *pa
     if (orig == NULL) {
         return NCI_STATUS_FAILED;
     }
-    if (atomic_load(&g_listen_f_only) && params != NULL) {
+    int listen_only = atomic_load(&g_listen_f_only);
+    __android_log_print(ANDROID_LOG_INFO, "KonamikU-DBG",
+                        "snd_discover num=%u listenOnly=%d", (unsigned) num, listen_only);
+    if (listen_only && params != NULL) {
         nci_discover_param_t kept[UINT8_MAX];
         uint8_t count = 0;
         for (int i = 0; i < num; ++i) {
@@ -246,6 +249,8 @@ static uint8_t hooked_nci_snd_discover_cmd(uint8_t num, nci_discover_param_t *pa
             }
         }
         /* Without a listen F entry there is nothing to keep: send it as is. */
+        __android_log_print(ANDROID_LOG_INFO, "KonamikU-DBG",
+                            "snd_discover kept=%u of num=%u", (unsigned) count, (unsigned) num);
         if (count > 0 && count < num) {
             LOGI("RF_DISCOVER: %u -> %u entries, listen NFC-F only", num, count);
             return ((nci_snd_discover_cmd_t) orig)(count, kept);

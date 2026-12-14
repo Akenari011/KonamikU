@@ -37,6 +37,9 @@ class EmuCard : HostNfcFService() {
         @Volatile
         private var cardGeneration: Int = 0
 
+        /** One physical scan sends several FeliCa Read commands; only the first notifies. */
+        private const val SCAN_DEBOUNCE_MS = 2000L
+
         /** Called by the switch paths so the running service reloads. */
         fun invalidateCard() {
             cardGeneration++
@@ -208,7 +211,16 @@ class EmuCard : HostNfcFService() {
         return resp
     }
 
+    /** elapsedRealtime() of the last scan notification; 0 = none in this session. */
+    @Volatile
+    private var lastScanBroadcastAt = 0L
+
     private fun fireScanBroadcast() {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (lastScanBroadcastAt != 0L && now - lastScanBroadcastAt < SCAN_DEBOUNCE_MS) {
+            return
+        }
+        lastScanBroadcastAt = now
         runCatching {
             sendBroadcast(Intent(ScanReceiver.ACTION_SCAN).setPackage(packageName))
         }
@@ -216,5 +228,7 @@ class EmuCard : HostNfcFService() {
 
     override fun onDeactivated(reason: Int) {
         Log.d(TAG, "onDeactivated reason=$reason")
+        // Field lost: the next scan is a new one and should notify again.
+        lastScanBroadcastAt = 0L
     }
 }

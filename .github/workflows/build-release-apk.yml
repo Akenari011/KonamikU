@@ -37,16 +37,18 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
 
-      - name: Sign APK
+      - name: Sign APK (fixed release key)
+        env:
+          KONAMIKU_KEYSTORE_B64: ${{ secrets.KONAMIKU_KEYSTORE_B64 }}
+          KONAMIKU_KEYSTORE_PASS: ${{ secrets.KONAMIKU_KEYSTORE_PASS }}
         run: |
-          keytool -genkeypair -keystore release.keystore -storepass konamiku -keypass konamiku \
-            -alias konamiku -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=KonamikU" -noprompt
+          echo "$KONAMIKU_KEYSTORE_B64" | base64 -d > release.keystore
           APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
           echo "APK=$APK"
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign --ks release.keystore \
-            --ks-pass pass:konamiku --key-pass pass:konamiku \
+            --ks-pass env:KONAMIKU_KEYSTORE_PASS --key-pass env:KONAMIKU_KEYSTORE_PASS \
             --out KonamikU-26.12.1.4.apk "$APK"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs KonamikU-26.12.1.4.apk | head -3
           ls -lh KonamikU-26.12.1.4.apk
 
       - name: Upload artifact
